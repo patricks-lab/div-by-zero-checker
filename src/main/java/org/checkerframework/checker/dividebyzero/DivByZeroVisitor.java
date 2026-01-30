@@ -29,6 +29,26 @@ public class DivByZeroVisitor extends BaseTypeVisitor<DivByZeroAnnotatedTypeFact
   private boolean errorAt(BinaryTree node) {
     // A BinaryTree can represent any binary operator, including + or -.
     // TODO
+    //System.out.println(node.getKind());
+    if(node.getKind() == Tree.Kind.DIVIDE) {
+      //System.out.println("node: " +node);
+      //System.out.println("right node: " + node.getRightOperand());
+      //System.out.println("top class: " + Top.class);
+      //System.out.println("annotated type: " +atypeFactory.getAnnotatedType(node));
+      //System.out.println("annotated type right operand: " +atypeFactory.getAnnotatedType(node.getRightOperand()));
+      // type: " +node.getRightOperand());
+      //System.out.println(Zero.class.hasPrimaryAnnotation(Top.class));
+      //System.out.println(Top.class.hasPrimaryAnnotation(Zero.class));
+      return hasAnnotation(node.getRightOperand(),Zero.class) || hasAnnotation(node.getRightOperand(),Top.class);
+    }
+    
+    if(node.getKind() == Tree.Kind.REMAINDER) {
+      //System.out.println("here4");
+      return hasAnnotation(node.getRightOperand(),Zero.class)  || hasAnnotation(node.getRightOperand(),Top.class);
+    }
+
+    // return hasAnnotation(node, Top.class);
+
     return false;
   }
 
@@ -43,6 +63,14 @@ public class DivByZeroVisitor extends BaseTypeVisitor<DivByZeroAnnotatedTypeFact
     // A CompoundAssignmentTree represents any binary operator combined with an assignment,
     // such as "x += 10".
     // TODO
+    if(node.getKind() == Tree.Kind.DIVIDE_ASSIGNMENT) {
+      //System.out.println("here1");
+      return hasAnnotation(node.getVariable(),Zero.class) || hasAnnotation(node.getVariable(),Top.class);
+    }
+    if(node.getKind() == Tree.Kind.REMAINDER_ASSIGNMENT) {
+      //System.out.println("here2");
+      return hasAnnotation(node.getVariable(),Zero.class) || hasAnnotation(node.getVariable(),Top.class);
+    }
     return false;
   }
 

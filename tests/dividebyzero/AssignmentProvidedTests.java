@@ -75,6 +75,12 @@ class AssignmentProvidedTests {
 
     int one_the_hard_way = 0 * 1 + 1;
     int y = 1 / one_the_hard_way;
+
+    int a = 8;
+    int b = 8;
+    int c = 8;
+    int d = a + b;
+    int e = c / d;
   }
 
   public static void l() {

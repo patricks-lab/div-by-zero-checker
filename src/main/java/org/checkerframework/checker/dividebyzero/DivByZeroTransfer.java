@@ -98,6 +98,107 @@ public class DivByZeroTransfer extends CFTransfer {
   private AnnotationMirror arithmeticTransfer(
       BinaryOperator operator, AnnotationMirror lhs, AnnotationMirror rhs) {
     // TODO
+    
+    AnnotationMirror positive = reflect(Positive.class);
+    AnnotationMirror negative = reflect(Negative.class);
+    AnnotationMirror zero = reflect(Zero.class);
+    AnnotationMirror top = top();
+    AnnotationMirror bottom = bottom();
+
+    //System.out.println("lhs rhs op " + lhs + " " + rhs + " " + operator + " " + lub(negative, positive));
+
+    if(operator == BinaryOperator.DIVIDE || operator == BinaryOperator.MOD) {
+      if(equal(lhs, bottom) || equal(rhs, bottom)) {
+        return bottom;
+      }
+      if(equal(lhs, top) || equal(rhs, top)) {
+        return top;
+      }
+      if(equal(rhs, zero)) {
+        return top;
+      }
+      if(equal(lhs, zero)) {
+        return zero;
+      }
+      if((equal(lhs, positive) && equal(rhs, negative)) || (equal(lhs, negative) && equal(rhs, positive))) {
+        return negative;
+      }
+      return positive;
+    }
+
+    if(operator == BinaryOperator.TIMES) {
+      if(equal(lhs, bottom) || equal(rhs, bottom)) {
+        return bottom;
+      }
+      if((equal(lhs, zero) && equal(rhs, top)) || (equal(lhs, top) && equal(rhs, zero))) {
+        return zero;
+      }
+      if(equal(lhs, top) || equal(rhs, top)) {
+        return top;
+      }
+      if(equal(lhs, zero) || equal(rhs, zero)) {
+        return zero;
+      }
+      if((equal(lhs, positive) && equal(rhs, negative)) || (equal(lhs, negative) && equal(rhs, positive))) {
+        return negative;
+      }
+      return positive;
+    }
+
+    if(operator == BinaryOperator.PLUS) {
+      if(equal(lhs, bottom) || equal(rhs, bottom)) {
+        return bottom;
+      }
+      if(equal(lhs, top) || equal(rhs, top)) {
+        return top;
+      }
+      if(equal(lhs, zero)) {
+        return rhs;
+      }
+      if(equal(rhs, zero)) {
+        return lhs;
+      }
+      if((equal(lhs, positive) && equal(rhs, negative)) || (equal(lhs, negative) && equal(rhs, positive))) {
+        return top;
+      }
+      if(equal(lhs, positive) && equal(rhs, positive)) {
+        return positive;
+      }
+      if(equal(lhs, negative) && equal(rhs, negative)) {
+        return negative;
+      }
+      return top;
+    }
+
+    if(operator == BinaryOperator.MINUS) {
+      if(equal(lhs, bottom) || equal(rhs, bottom)) {
+        return bottom;
+      }
+      if(equal(lhs, top) || equal(rhs, top)) {
+        return top;
+      }
+      if(equal(lhs, zero) && equal(rhs, positive)) {
+        return negative;
+      }
+      if(equal(lhs, zero) && equal(rhs, negative)) {
+        return positive;
+      }
+      if(equal(lhs, positive) && equal(rhs, zero)) {
+        return positive;
+      }
+      if(equal(lhs, negative) && equal(rhs, zero)) {
+        return positive;
+      }
+      if((equal(lhs, positive) && equal(rhs, positive)) || (equal(lhs, negative) && equal(rhs, negative))) {
+        return top;
+      }
+      if(equal(lhs, negative) && equal(rhs, positive)) {
+        return negative;
+      }
+      if(equal(lhs, positive) && equal(rhs, negative)) {
+        return positive;
+      }
+    }
     return top();
   }
 
