@@ -77,8 +77,87 @@ public class DivByZeroTransfer extends CFTransfer {
   private AnnotationMirror refineLhsOfComparison(
       Comparison operator, AnnotationMirror lhs, AnnotationMirror rhs) {
     // TODO
-    return lhs;
+    AnnotationMirror new_lhs = lhs;
+    AnnotationMirror nonzero = reflect(NonZero.class);
+    AnnotationMirror zero = reflect(Zero.class);
+    AnnotationMirror top = top();
+    AnnotationMirror bottom = bottom();
+
+    if(operator == Comparison.EQ) {
+      new_lhs = lhs;
+    }
+    if(operator == Comparison.NE) {
+      new_lhs = mapping(lhs, rhs, new AnnotationMirror[][] {
+        {bottom, bottom, bottom, bottom},
+        {bottom, bottom, zero, zero},
+        {bottom, nonzero, nonzero, nonzero},
+        {bottom, nonzero, top, top}
+      });
+    }
+    if(operator == Comparison.LT) {
+      new_lhs = mapping(lhs, rhs, new AnnotationMirror[][] {
+        {bottom, bottom, bottom, bottom},
+        {bottom, bottom, zero, zero},
+        {bottom, nonzero, nonzero, nonzero},
+        {bottom, nonzero, top, top}
+      });
+    }
+    if(operator == Comparison.LE) {
+      new_lhs = mapping(lhs, rhs, new AnnotationMirror[][] {
+        {bottom, bottom, bottom, bottom},
+        {bottom, zero, zero, zero},
+        {bottom, nonzero, nonzero, nonzero},
+        {bottom, top, top, top}
+      });
+    }
+    if(operator == Comparison.GT) {
+      new_lhs = mapping(lhs, rhs, new AnnotationMirror[][] {
+        {bottom, bottom, bottom, bottom},
+        {bottom, bottom, zero, zero},
+        {bottom, nonzero, nonzero, nonzero},
+        {bottom, nonzero, top, top}
+      });
+    }
+    if(operator == Comparison.GE) {
+      new_lhs = mapping(lhs, rhs, new AnnotationMirror[][] {
+        {bottom, bottom, bottom, bottom},
+        {bottom, zero, zero, zero},
+        {bottom, nonzero, nonzero, nonzero},
+        {bottom, top, top, top}
+      });
+    }
+    //System.out.println("lhs rhs op newlhs" + lhs + " " + rhs + " " + operator + " " + new_lhs);
+    return glb(lhs, new_lhs);
   }
+
+  private AnnotationMirror mapping(AnnotationMirror lhs, AnnotationMirror rhs, AnnotationMirror[][] map) {
+    AnnotationMirror nonzero = reflect(NonZero.class);
+    AnnotationMirror zero = reflect(Zero.class);
+    AnnotationMirror top = top();
+    AnnotationMirror bottom = bottom();
+    int lidx = 0;
+    int ridx = 0;
+    if(equal(lhs, bottom)) {
+      lidx = 0;
+    } else if(equal(lhs, zero)) {
+      lidx = 1;
+    } else if(equal(lhs, nonzero)) {
+      lidx = 2;
+    } else if(equal(lhs, top)) {
+      lidx = 3;
+    }
+    if(equal(rhs, bottom)) {
+      ridx = 0;
+    } else if(equal(rhs, zero)) {
+      ridx = 1;
+    } else if(equal(rhs, nonzero)) {
+      ridx = 2;
+    } else if(equal(rhs, top)) {
+      ridx = 3;
+    }
+    return map[lidx][ridx];
+  }
+
 
   /**
    * For an arithmetic expression (lhs `op` rhs), compute the point in the lattice for the result of
@@ -98,106 +177,44 @@ public class DivByZeroTransfer extends CFTransfer {
   private AnnotationMirror arithmeticTransfer(
       BinaryOperator operator, AnnotationMirror lhs, AnnotationMirror rhs) {
     // TODO
-    
-    AnnotationMirror positive = reflect(Positive.class);
-    AnnotationMirror negative = reflect(Negative.class);
+    AnnotationMirror nonzero = reflect(NonZero.class);
     AnnotationMirror zero = reflect(Zero.class);
     AnnotationMirror top = top();
     AnnotationMirror bottom = bottom();
 
     //System.out.println("lhs rhs op " + lhs + " " + rhs + " " + operator + " " + lub(negative, positive));
+    if(equal(lhs, bottom) || equal(rhs, bottom)) {
+       return bottom;
+    }
+    if(equal(lhs, top) || equal(rhs, top)) {
+       return top;
+    }
 
     if(operator == BinaryOperator.DIVIDE || operator == BinaryOperator.MOD) {
-      if(equal(lhs, bottom) || equal(rhs, bottom)) {
-        return bottom;
-      }
-      if(equal(lhs, top) || equal(rhs, top)) {
-        return top;
-      }
       if(equal(rhs, zero)) {
         return top;
       }
       if(equal(lhs, zero)) {
         return zero;
       }
-      if((equal(lhs, positive) && equal(rhs, negative)) || (equal(lhs, negative) && equal(rhs, positive))) {
-        return negative;
-      }
-      return positive;
+      return nonzero;
     }
 
     if(operator == BinaryOperator.TIMES) {
-      if(equal(lhs, bottom) || equal(rhs, bottom)) {
-        return bottom;
-      }
-      if((equal(lhs, zero) && equal(rhs, top)) || (equal(lhs, top) && equal(rhs, zero))) {
-        return zero;
-      }
-      if(equal(lhs, top) || equal(rhs, top)) {
-        return top;
-      }
       if(equal(lhs, zero) || equal(rhs, zero)) {
         return zero;
       }
-      if((equal(lhs, positive) && equal(rhs, negative)) || (equal(lhs, negative) && equal(rhs, positive))) {
-        return negative;
-      }
-      return positive;
+      return nonzero;
     }
 
-    if(operator == BinaryOperator.PLUS) {
-      if(equal(lhs, bottom) || equal(rhs, bottom)) {
-        return bottom;
+    if(operator == BinaryOperator.PLUS || operator == BinaryOperator.MINUS) {
+      if(equal(lhs, zero) && equal(rhs, zero)) {
+        return zero;
       }
-      if(equal(lhs, top) || equal(rhs, top)) {
-        return top;
-      }
-      if(equal(lhs, zero)) {
-        return rhs;
-      }
-      if(equal(rhs, zero)) {
-        return lhs;
-      }
-      if((equal(lhs, positive) && equal(rhs, negative)) || (equal(lhs, negative) && equal(rhs, positive))) {
-        return top;
-      }
-      if(equal(lhs, positive) && equal(rhs, positive)) {
-        return positive;
-      }
-      if(equal(lhs, negative) && equal(rhs, negative)) {
-        return negative;
+      if(equal(lhs, zero) || equal(rhs, zero)) {
+        return nonzero;
       }
       return top;
-    }
-
-    if(operator == BinaryOperator.MINUS) {
-      if(equal(lhs, bottom) || equal(rhs, bottom)) {
-        return bottom;
-      }
-      if(equal(lhs, top) || equal(rhs, top)) {
-        return top;
-      }
-      if(equal(lhs, zero) && equal(rhs, positive)) {
-        return negative;
-      }
-      if(equal(lhs, zero) && equal(rhs, negative)) {
-        return positive;
-      }
-      if(equal(lhs, positive) && equal(rhs, zero)) {
-        return positive;
-      }
-      if(equal(lhs, negative) && equal(rhs, zero)) {
-        return positive;
-      }
-      if((equal(lhs, positive) && equal(rhs, positive)) || (equal(lhs, negative) && equal(rhs, negative))) {
-        return top;
-      }
-      if(equal(lhs, negative) && equal(rhs, positive)) {
-        return negative;
-      }
-      if(equal(lhs, positive) && equal(rhs, negative)) {
-        return positive;
-      }
     }
     return top();
   }
